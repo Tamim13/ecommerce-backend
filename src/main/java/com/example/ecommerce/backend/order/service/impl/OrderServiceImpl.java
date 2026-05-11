@@ -177,4 +177,20 @@ public class OrderServiceImpl implements OrderService {
                 .mapToDouble(OrderItem::getTotalPrice)
                 .sum();
     }
+
+
+
+    private double calculateDiscount(String code, double totalAmount) {
+
+        if (code == null || code.isBlank()) {
+            return 0.0;
+        }
+
+        return switch (code.toUpperCase()) {
+            case "DESH10" -> Math.min(totalAmount * 0.10, 100.0);
+            case "NINE11" -> Math.min(totalAmount * 0.11, 200.0);
+            case "MIND20" -> Math.min(totalAmount * 0.20, 1000.0);
+            default -> throw new com.example.ecommerce.backend.common.exception.ResourceConflictException("Invalid coupon code: " + code);
+        };
+    }
 }
