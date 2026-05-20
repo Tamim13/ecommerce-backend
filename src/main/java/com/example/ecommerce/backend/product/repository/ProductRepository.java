@@ -1,8 +1,11 @@
 package com.example.ecommerce.backend.product.repository;
 
+import com.example.ecommerce.backend.product.entity.Category;
 import com.example.ecommerce.backend.product.entity.Product;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 /**
  * Repository for product catalog persistence operations.
@@ -18,4 +21,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      * @return {@code true} when the SKU is already used
      */
     boolean existsBySku(String sku);
+
+    List<Product> findByCategoryAndIsActiveTrue(Category category, Boolean isActive);
+
+    List<Product> findByCategory(Category category);
 }

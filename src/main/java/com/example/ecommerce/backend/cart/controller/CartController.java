@@ -6,6 +6,7 @@ import com.example.ecommerce.backend.cart.service.CartService;
 import com.example.ecommerce.backend.auth.security.AuthenticatedUser;
 import com.example.ecommerce.backend.common.constants.ApiEndpoints;
 import com.example.ecommerce.backend.common.dto.response.ApiResponse;
+import com.example.ecommerce.backend.product.dto.response.ProductResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * REST controller for managing the current user's shopping cart.
@@ -133,4 +136,21 @@ public class CartController {
                 .getPrincipal();
         return user.id();
     }
+
+
+    @Operation(
+            summary = "Get cart suggestions",
+            description = "Returns up to 3 related products based on current cart items.",
+            responses = {
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                            responseCode = "200",
+                            description = "Suggestions retrieved successfully"
+                    )
+            }
+    )
+    @GetMapping("/suggestions")
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> getSuggestions() {
+        return ResponseEntity.ok(ApiResponse.success(cartService.getSuggestions(CURRENT_USER_ID)));
+    }
+
 }
