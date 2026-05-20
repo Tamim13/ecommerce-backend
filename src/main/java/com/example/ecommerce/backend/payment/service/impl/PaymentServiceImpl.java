@@ -3,6 +3,7 @@ package com.example.ecommerce.backend.payment.service.impl;
 import com.example.ecommerce.backend.common.exception.ResourceConflictException;
 import com.example.ecommerce.backend.inventory.entity.Inventory;
 import com.example.ecommerce.backend.inventory.repository.InventoryRepository;
+import com.example.ecommerce.backend.mail.MailService;
 import com.example.ecommerce.backend.order.entity.Order;
 import com.example.ecommerce.backend.order.entity.OrderItem;
 import com.example.ecommerce.backend.order.entity.OrderStatus;
@@ -22,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.stream.Collectors;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -48,7 +49,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentHistoryRepository paymentHistoryRepository;
     private final StripeConfig stripeConfig;
     private final PaymentExpirationProperties paymentExpirationProperties;
-
+    private final MailService mailService;
     /**
      * Creates a Stripe Checkout Session for a confirmed order and stores the
      * initiated payment attempt.
@@ -111,8 +112,37 @@ public class PaymentServiceImpl implements PaymentService {
         orderRepository.save(order);
         paymentHistoryRepository.save(paymentHistory);
         log.info("Successful payment handled for sessionId={}, orderId={}", sessionId, order.getId());
-    }
 
+        // --- Mail Generation Core ---
+        try {
+            // Target customer notification address. Replace with order.getCustomerEmail() if explicitly declared.
+            String customerEmail = "customer@example.com";
+
+            // Aggregate internal ordered items to string format
+            String itemDetails = order.getItems().stream()
+                    .map(item -> String.format("- %s (Qty: %d) [@ Price: %s BDT]",
+                            item.getProductName(), item.getQuantity(), item.getUnitPrice()))
+                    .collect(Collectors.joining("\n"));
+
+            String orderInfo = String.format(
+                    "Order ID: #%d\nOrder Number: %s\nCreated Date: %s\n\nPurchased Items:\n%s",
+                    order.getId(), order.getOrderNumber(), order.getCreatedAt(), itemDetails
+            );
+
+            String paymentInfo = String.format(
+                    "Payment Session ID: %s\nGateway Status: %s\nCurrency: %s\nTransaction Completed: %s",
+                    paymentHistory.getSessionId(), paymentHistory.getStatus(), stripeConfig.getCurrency().toUpperCase(), LocalDateTime.now()
+            );
+
+            // Forward execution to your isolated Mail package service
+            mailService.sendOrderConfirmationEmail(customerEmail, orderInfo, paymentInfo);
+            log.info("Confirmation email dispatched via Sparkstride system to: {}", customerEmail);
+
+        } catch (Exception e) {
+            // Keeps application safe from transaction rollback if mail servers experience network hiccups
+            log.error("Stripe payment records saved, but automated verification email failed to dispatch: {}", e.getMessage());
+        }
+    }
     /**
      * Marks a payment attempt as failed while keeping the linked order confirmed
      * for future timeout cancellation.

@@ -6,12 +6,29 @@ spring:
     password: admin@123
     url: jdbc:postgresql://localhost:5432/ecommerce_db?createDatabaseIfNotExist=true
 
+  # Redis configuration
   data:
     redis:
       host: localhost
       port: 6379
 
-  # JPA related configurations
+  # Mail configuration (Fixed Indentation)
+  mail:
+    host: mail.sparkstride-marketing.com
+    port: 465
+    username: work@sparkstride-marketing.com
+    password: "fQlAuwJpoY,2Ig0z" # Wrapped in quotes because of the comma
+    properties:
+      mail:
+        smtp:
+          auth: true
+          socketFactory:
+            port: 465
+            class: javax.net.ssl.SSLSocketFactory
+          starttls:
+            enable: true
+
+  # JPA related configurations (Fixed Indentation)
   jpa:
     show-sql: true
     hibernate:
